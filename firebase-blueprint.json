@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "Purchase": {
+      "title": "Purchase",
+      "description": "A user's purchase of a packet or form.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "enum": ["SINGLE_FORM", "FULL_PACKET"]
+        },
+        "token": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "createdAt": {
+          "type": "timestamp"
+        }
+      },
+      "required": ["sku", "token"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A contractor or pro se litigant rating and review.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "trade": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "projectType": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "helpfulCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["name", "trade", "rating", "title", "content", "createdAt"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Community donation supporting WA pro se legal tools.",
+      "type": "object",
+      "properties": {
+        "donorName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "trade": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "paypalAccount": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "transactionId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["donorName", "trade", "amount", "currency", "paypalAccount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile data."
+    },
+    "users/{userId}/purchases/{orderId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "User purchases."
+    },
+    "reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Construction and pro se litigant public reviews and ratings."
+    },
+    "donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "Community donations to the PayPal account."
+    }
+  }
+}

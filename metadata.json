@@ -1,0 +1,10 @@
+{
+  "name": "WA Pro Se Builder",
+  "description": "Washington State District and Superior Court case filings, mandatory forms, pleading builder, and court deadline calculator.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

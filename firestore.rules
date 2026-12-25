@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Primitive Definition
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // Validation Blueprints
+    function isValidPurchase(data) {
+      return data.keys().hasAll(['sku', 'token']) &&
+             data.sku is string && (data.sku == 'SINGLE_FORM' || data.sku == 'FULL_PACKET') &&
+             data.token is string && data.token.size() <= 1024;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['name', 'trade', 'rating', 'title', 'content', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.trade is string && data.trade.size() > 0 && data.trade.size() <= 100 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 2000 &&
+             (!('company' in data) || (data.company is string && data.company.size() <= 120)) &&
+             (!('projectType' in data) || (data.projectType is string && data.projectType.size() <= 100)) &&
+             (!('helpfulCount' in data) || (data.helpfulCount is int && data.helpfulCount >= 0)) &&
+             (!('userId' in data) || (data.userId is string && data.userId.size() <= 128));
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll(['donorName', 'trade', 'amount', 'currency', 'paypalAccount', 'createdAt']) &&
+             data.donorName is string && data.donorName.size() > 0 && data.donorName.size() <= 100 &&
+             data.trade is string && data.trade.size() > 0 && data.trade.size() <= 100 &&
+             (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 50000 &&
+             data.currency is string && data.currency.size() <= 10 &&
+             data.paypalAccount is string && data.paypalAccount.size() <= 120 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 100));
+    }
+    
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      
+      match /purchases/{orderId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         isValidPurchase(incoming());
+        allow update: if false; // Purchases are immutable
+        allow delete: if false;
+      }
+    }
+
+    match /reviews/{reviewId} {
+      allow read, list: if true;
+      allow create: if isValidId(reviewId) && isValidReview(incoming());
+      allow update: if isValidId(reviewId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount']) &&
+                       incoming().helpfulCount is int &&
+                       incoming().helpfulCount == existing().helpfulCount + 1;
+      allow delete: if isSignedIn() && request.auth.token.email == 'a1retailco00@gmail.com';
+    }
+
+    match /donations/{donationId} {
+      allow read, list: if true;
+      allow create: if isValidId(donationId) && isValidDonation(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.token.email == 'a1retailco00@gmail.com';
+    }
+  }
+}
