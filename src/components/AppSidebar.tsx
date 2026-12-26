@@ -209,10 +209,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         >
           <div className="w-9 h-9 rounded-[6px] overflow-hidden shrink-0 border border-[var(--accent)]/40 bg-[#0D0D0E] flex items-center justify-center">
             <img
-              src="/src/assets/images/american_pro_se_square_icon_1798209891192.jpg"
+              src="/app-icon.jpg"
               alt="American Pro Se Builder App Icon"
               className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
             />
           </div>
           {!collapsed && (

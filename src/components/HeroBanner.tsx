@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, Shield, Maximize2, CheckCircle2, Download } from 'lucide-react';
 import { downloadImageAsFormat, ImageDownloadFormat } from '../utils/imageDownload';
 
@@ -19,6 +19,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<ImageDownloadFormat | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const bannerImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (bannerImgRef.current?.complete && bannerImgRef.current.naturalWidth > 0) {
+      setIsLoaded(true);
+    }
+  }, []);
 
   const handleBannerDownload = async (format: ImageDownloadFormat) => {
     setDownloadingFormat(format);
@@ -42,14 +49,15 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       <div className={`relative w-full overflow-hidden rounded-lg border border-[var(--gold-400)]/30 bg-[#0d1210] shadow-xl ${className}`}>
         <picture>
           <img
-            src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+            ref={bannerImgRef}
+            src="/american-pro-se-banner.jpg"
             alt="American Pro Se Builder - 50-State Court Pleading & Self-Help Suite"
             className={`w-full h-auto max-h-[160px] sm:max-h-[200px] object-contain object-center transition-opacity duration-700 ${
               isLoaded ? 'opacity-95' : 'opacity-0'
             }`}
-            referrerPolicy="no-referrer"
             loading="eager"
             onLoad={() => setIsLoaded(true)}
+            onError={() => setIsLoaded(true)}
           />
         </picture>
         <div className="absolute inset-0 bg-gradient-to-t from-[#0d1210] via-transparent to-black/30 pointer-events-none" />
@@ -62,14 +70,15 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       <div className={`relative w-full overflow-hidden rounded-md border border-[var(--border)] bg-[#0d1210] group ${className}`}>
         <picture>
           <img
-            src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+            ref={bannerImgRef}
+            src="/american-pro-se-banner.jpg"
             alt="American Pro Se Builder Banner"
             className={`w-full h-auto max-h-[140px] object-contain object-center transition-all duration-500 group-hover:scale-[1.01] ${
               isLoaded ? 'opacity-90 group-hover:opacity-100' : 'opacity-0'
             }`}
-            referrerPolicy="no-referrer"
             loading="lazy"
             onLoad={() => setIsLoaded(true)}
+            onError={() => setIsLoaded(true)}
           />
         </picture>
         <div className="absolute inset-0 bg-gradient-to-r from-[#0d1210]/60 via-transparent to-[#0d1210]/60 pointer-events-none" />
@@ -99,14 +108,15 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
           <picture className="w-full h-full flex items-center justify-center">
             <img
-              src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+              ref={bannerImgRef}
+              src="/american-pro-se-banner.jpg"
               alt="American Pro Se Builder - 50-State Rights & Court Document Suite"
               className={`w-full h-full object-contain object-center transition-all duration-700 select-none ${
                 isLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
               } group-hover:scale-[1.01]`}
-              referrerPolicy="no-referrer"
               loading="eager"
               onLoad={() => setIsLoaded(true)}
+              onError={() => setIsLoaded(true)}
             />
           </picture>
 
@@ -185,10 +195,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             <div className="p-2 sm:p-4 bg-black flex items-center justify-center">
               <picture>
                 <img
-                  src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+                  src="/american-pro-se-banner.jpg"
                   alt="American Pro Se Builder Banner High Resolution"
                   className="w-full h-auto rounded-lg shadow-xl"
-                  referrerPolicy="no-referrer"
                 />
               </picture>
             </div>

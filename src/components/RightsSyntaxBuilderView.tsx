@@ -585,10 +585,9 @@ export const RightsSyntaxBuilderView: React.FC<RightsSyntaxBuilderViewProps> = (
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-11 h-11 rounded-[6px] overflow-hidden bg-[#0D0D0E] border border-[var(--accent)]/40 shrink-0 mt-0.5">
               <img
-                src="/src/assets/images/american_pro_se_square_icon_1798209891192.jpg"
+                src="/app-icon.jpg"
                 alt="American Pro Se Builder Icon"
                 className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
               />
             </div>
             <div className="min-w-0">

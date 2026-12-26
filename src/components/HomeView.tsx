@@ -168,10 +168,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="flex flex-col items-center gap-2.5 mb-3">
           <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-2xl overflow-hidden border border-[var(--gold-400)]/50 bg-[#0D0D0E] shadow-2xl">
             <img
-              src="/src/assets/images/american_pro_se_square_icon_1798209891192.jpg"
+              src="/app-icon.jpg"
               alt="American Pro Se Builder Square App Icon"
               className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
             />
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] font-mono-code">
