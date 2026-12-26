@@ -13,7 +13,14 @@
           "type": "string",
           "maxLength": 1024
         },
+        "orderId": {
+          "type": "string",
+          "maxLength": 128
+        },
         "createdAt": {
+          "type": "timestamp"
+        },
+        "verifiedAt": {
           "type": "timestamp"
         }
       },
@@ -21,12 +28,15 @@
     },
     "User": {
       "title": "User",
-      "description": "User profile",
+      "description": "Private user profile containing PII.",
       "type": "object",
       "properties": {
         "email": {
           "type": "string",
           "maxLength": 255
+        },
+        "createdAt": {
+          "type": "timestamp"
         }
       }
     },
@@ -66,7 +76,8 @@
           "type": "integer"
         },
         "createdAt": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 64
         },
         "userId": {
           "type": "string",
@@ -77,7 +88,7 @@
     },
     "Donation": {
       "title": "Donation",
-      "description": "Community donation supporting WA pro se legal tools.",
+      "description": "Community donation supporting American Pro Se Builder tools.",
       "type": "object",
       "properties": {
         "donorName": {
@@ -108,7 +119,8 @@
           "maxLength": 100
         },
         "createdAt": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 64
         }
       },
       "required": ["donorName", "trade", "amount", "currency", "paypalAccount", "createdAt"]
@@ -117,11 +129,11 @@
   "firestore": {
     "users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
-      "description": "User profile data."
+      "description": "Private user profile data."
     },
     "users/{userId}/purchases/{orderId}": {
       "schema": { "$ref": "#/entities/Purchase" },
-      "description": "User purchases."
+      "description": "Immutable user purchase entitlements."
     },
     "reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/Review" },

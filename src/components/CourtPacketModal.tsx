@@ -102,7 +102,7 @@ export const CourtPacketModal: React.FC<CourtPacketModalProps> = ({
       // Sync to Firebase if user is logged in
       if (auth.currentUser) {
         try {
-          await setDoc(doc(db, `users/${auth.currentUser.uid}`), { email: auth.currentUser.email });
+          await setDoc(doc(db, `users/${auth.currentUser.uid}`), { email: auth.currentUser.email }, { merge: true });
           await setDoc(doc(db, `users/${auth.currentUser.uid}/purchases/${cleanId}`), {
             sku: data.sku || 'FULL_PACKET',
             token: data.token,

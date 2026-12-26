@@ -2,79 +2,147 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 1. Global Safety Net
+    // 1. Global Safety Net (Default Deny)
     match /{document=**} {
       allow read, write: if false;
     }
-    
-    // Primitive Definition
-    function isSignedIn() { return request.auth != null; }
-    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
-    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
-    function incoming() { return request.resource.data; }
-    function existing() { return resource.data; }
-    
-    // Validation Blueprints
+
+    // 2. Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             (
+               request.auth.token.email == 'a1retailco00@gmail.com' ||
+               request.auth.token.email == 'pacificsoletradingco@gmail.com'
+             );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() > 0 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 3. Schema Validation Blueprints (synced with firebase-blueprint.json)
+    function isValidUser(data) {
+      return data.keys().hasOnly(['email', 'createdAt']) &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 255)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
     function isValidPurchase(data) {
       return data.keys().hasAll(['sku', 'token']) &&
+             data.keys().hasOnly(['sku', 'token', 'orderId', 'createdAt', 'verifiedAt']) &&
              data.sku is string && (data.sku == 'SINGLE_FORM' || data.sku == 'FULL_PACKET') &&
-             data.token is string && data.token.size() <= 1024;
+             data.token is string && data.token.size() > 0 && data.token.size() <= 1024 &&
+             (!('orderId' in data) || (data.orderId is string && data.orderId.size() > 0 && data.orderId.size() <= 128)) &&
+             (!('createdAt' in data) || data.createdAt == request.time) &&
+             (!('verifiedAt' in data) || data.verifiedAt == request.time);
     }
 
     function isValidReview(data) {
       return data.keys().hasAll(['name', 'trade', 'rating', 'title', 'content', 'createdAt']) &&
+             data.keys().hasOnly(['name', 'company', 'trade', 'rating', 'projectType', 'title', 'content', 'helpfulCount', 'createdAt', 'userId']) &&
              data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
              data.trade is string && data.trade.size() > 0 && data.trade.size() <= 100 &&
              data.rating is int && data.rating >= 1 && data.rating <= 5 &&
              data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
              data.content is string && data.content.size() > 0 && data.content.size() <= 2000 &&
+             data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64 &&
              (!('company' in data) || (data.company is string && data.company.size() <= 120)) &&
              (!('projectType' in data) || (data.projectType is string && data.projectType.size() <= 100)) &&
              (!('helpfulCount' in data) || (data.helpfulCount is int && data.helpfulCount >= 0)) &&
-             (!('userId' in data) || (data.userId is string && data.userId.size() <= 128));
+             (!('userId' in data) || (data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128));
     }
 
     function isValidDonation(data) {
       return data.keys().hasAll(['donorName', 'trade', 'amount', 'currency', 'paypalAccount', 'createdAt']) &&
+             data.keys().hasOnly(['donorName', 'trade', 'amount', 'currency', 'paypalAccount', 'note', 'transactionId', 'createdAt']) &&
              data.donorName is string && data.donorName.size() > 0 && data.donorName.size() <= 100 &&
              data.trade is string && data.trade.size() > 0 && data.trade.size() <= 100 &&
              (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 50000 &&
-             data.currency is string && data.currency.size() <= 10 &&
-             data.paypalAccount is string && data.paypalAccount.size() <= 120 &&
+             data.currency is string && data.currency.size() > 0 && data.currency.size() <= 10 &&
+             data.paypalAccount is string && data.paypalAccount.size() > 0 && data.paypalAccount.size() <= 120 &&
+             data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64 &&
              (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
              (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 100));
     }
-    
+
+    // 4. Private User Profiles (PII Isolated to Owner)
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email']) &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if false;
+
+      // Immutable Purchase Entitlements
       match /purchases/{orderId} {
-        allow read: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(orderId);
+        allow list: if isOwner(userId) && isValidId(userId);
         allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
                          isValidId(orderId) &&
                          isValidPurchase(incoming());
-        allow update: if false; // Purchases are immutable
+        allow update: if false;
         allow delete: if false;
       }
     }
 
+    // 5. Public Community Reviews (bounded client queries)
     match /reviews/{reviewId} {
-      allow read, list: if true;
-      allow create: if isValidId(reviewId) && isValidReview(incoming());
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isValidId(reviewId) &&
+                       isValidReview(incoming()) &&
+                       (!('helpfulCount' in incoming()) || incoming().helpfulCount == 0) &&
+                       (!('userId' in incoming()) || (isSignedIn() && incoming().userId == request.auth.uid));
       allow update: if isValidId(reviewId) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount']) &&
-                       incoming().helpfulCount is int &&
-                       incoming().helpfulCount == existing().helpfulCount + 1;
-      allow delete: if isSignedIn() && request.auth.token.email == 'a1retailco00@gmail.com';
+                       isValidReview(incoming()) &&
+                       (
+                         isVerifiedAdmin() ||
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount']) &&
+                           incoming().helpfulCount is int &&
+                           existing().helpfulCount is int &&
+                           incoming().helpfulCount == existing().helpfulCount + 1
+                         )
+                       );
+      allow delete: if isValidId(reviewId) && isVerifiedAdmin();
     }
 
+    // 6. Public Community Donations (bounded client queries)
     match /donations/{donationId} {
-      allow read, list: if true;
-      allow create: if isValidId(donationId) && isValidDonation(incoming());
+      allow get: if isValidId(donationId);
+      allow list: if true;
+      allow create: if isValidId(donationId) &&
+                       isValidDonation(incoming());
       allow update: if false;
-      allow delete: if isSignedIn() && request.auth.token.email == 'a1retailco00@gmail.com';
+      allow delete: if isValidId(donationId) && isVerifiedAdmin();
     }
   }
 }

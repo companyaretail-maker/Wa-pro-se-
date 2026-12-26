@@ -141,7 +141,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const syncPurchaseToFirebase = async (orderId: string, sku: string, token: string) => {
     if (!user) return;
     try {
-      await setDoc(doc(db, `users/${user.uid}`), { email: user.email });
+      await setDoc(doc(db, `users/${user.uid}`), { email: user.email }, { merge: true });
       await setDoc(doc(db, `users/${user.uid}/purchases/${orderId}`), {
         sku,
         token,
