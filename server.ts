@@ -430,6 +430,15 @@ function getGeminiErrorStatusAndMessage(err: any, fallbackMessage: string): { st
         return;
       }
 
+      // PayPal references are single path-segment identifiers. Reject delimiters
+      // before incorporating the value into the fixed PayPal API URL.
+      if (paymentRef.length > 64 || !/^[A-Za-z0-9_-]+$/.test(paymentRef)) {
+        res.status(400).json({
+          error: "Invalid PayPal Transaction ID or Order Number.",
+        });
+        return;
+      }
+
       // Block generic test/placeholder submissions and sequential dummy values
       if (/^(test|demo|fake|123456|12345678|123456789|asdf|qwerty|none|null|undefined|sample|mock|dummy|00000000)$/i.test(paymentRef)) {
         res.status(400).json({
@@ -454,7 +463,7 @@ function getGeminiErrorStatusAndMessage(err: any, fallbackMessage: string): { st
           });
           if (tokenRes.ok) {
             const tokenData: any = await tokenRes.json();
-            const orderCheckRes = await fetch(`https://api-m.paypal.com/v2/checkout/orders/${paymentRef}`, {
+            const orderCheckRes = await fetch(`https://api-m.paypal.com/v2/checkout/orders/${encodeURIComponent(paymentRef)}`, {
               headers: {
                 Authorization: `Bearer ${tokenData.access_token}`,
               },
