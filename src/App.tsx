@@ -42,6 +42,10 @@ import { PracticeManageView } from './components/PracticeManageView';
 import { WorkWorkspaceView } from './components/WorkWorkspaceView';
 import { ClioGrowView } from './components/ClioGrowView';
 import { InviteUsersModal } from './components/InviteUsersModal';
+import { RightsSyntaxBuilderView } from './components/RightsSyntaxBuilderView';
+import { FiftyStatesConstitutionView } from './components/FiftyStatesConstitutionView';
+import { ALL_STATE_CONSTITUTIONS, getTotalCountyCount, formatStateLabel } from './data/stateConstitutions';
+import { ContractDocument, LEGAL_GLOSSARY } from './data/legalData';
 import { CaseCaption, FactEntry } from './pleading';
 import { auth, loginWithGoogle, logout, db } from './firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -59,6 +63,8 @@ import {
 
 export type NavTab =
   | 'home'
+  | 'rights-builder'
+  | 'states-atlas'
   | 'work'
   | 'grow'
   | 'practice'
@@ -98,6 +104,8 @@ export default function App() {
   const [practiceSection, setPracticeSection] = useState<PracticeSection>('matters');
   const [workSubView, setWorkSubView] = useState<WorkSubView>('work');
   const [activeEditorDocId, setActiveEditorDocId] = useState<string>('');
+  const [activeRightsDocId, setActiveRightsDocId] = useState<string>('');
+  const [activeAtlasStateCode, setActiveAtlasStateCode] = useState<string>('WA');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [triggerCreateToken, setTriggerCreateToken] = useState<number>(0);
@@ -362,6 +370,14 @@ export default function App() {
       navigateTab('forms');
       return;
     }
+    if (action === 'new-rights-audit') {
+      navigateTab('rights-builder');
+      return;
+    }
+    if (action === 'new-rights-first') {
+      navigateTab('states-atlas');
+      return;
+    }
     if (action === 'new-work') {
       setWorkSubView('work');
       setActiveTab('work');
@@ -501,6 +517,48 @@ export default function App() {
     showToast(`Opened "${newDoc.title}" in Microsoft Word & Adobe Pro PDF Studio`);
   };
 
+  const handleLogRightsDeadline = (doc: ContractDocument) => {
+    const dueDate = doc.reviewDeadline || new Date().toISOString().split('T')[0];
+    const newEvent = {
+      id: `ev-r-${Date.now()}`,
+      title: `Syntax & Rights Review: ${doc.title}`,
+      date: dueDate,
+      time: '05:00 PM',
+      matterId: '',
+      matterLabel: `${doc.stage} · ${doc.counterparty}`,
+      jurisdictionName: doc.jurisdiction || activeJurisdiction.shortName,
+      category: 'Filing Deadline' as const,
+      location: 'Rights & Syntax Builder',
+    };
+    const newTask = {
+      id: `t-r-${Date.now() + 1}`,
+      title: `Complete syntax audit & redlines for "${doc.title}"`,
+      matterId: '',
+      matterLabel: doc.counterparty || 'Rights Audit',
+      dueDate,
+      priority: 'High' as const,
+      status: 'Pending' as const,
+      ruleCitation: 'CSSCPSG / GR 14',
+    };
+    updateWorkspace({
+      ...workspace,
+      events: [newEvent, ...workspace.events],
+      tasks: [newTask, ...workspace.tasks],
+    });
+    showToast(`Logged review deadline (${dueDate}) to Calendar & Tasks.`);
+  };
+
+  const handleOpenDraftInSyntaxBuilder = (doc: ContractDocument) => {
+    const existing = workspace.rightsDocuments || [];
+    updateWorkspace({
+      ...workspace,
+      rightsDocuments: [doc, ...existing],
+    });
+    setActiveRightsDocId(doc.id);
+    setActiveTab('rights-builder');
+    showToast(`Opened "${doc.title}" in Rights & Syntax Builder.`);
+  };
+
   const handleUnlockAdmin = () => {
     setIsAdmin(true);
     setHasPurchased(true);
@@ -528,6 +586,20 @@ export default function App() {
 
     if (!q) {
       return [
+        {
+          id: 'quick-rights-builder',
+          type: 'Rights Builder',
+          title: 'Defend Your Rights · Parse-Syntax [0–9] Workbench',
+          subtitle: 'Audit contracts & motions, OCR import PDF/DOCX/images, apply redlines & export',
+          onSelect: () => navigateTab('rights-builder'),
+        },
+        {
+          id: 'quick-states-atlas',
+          type: '50 States',
+          title: '50-State Constitutional Atlas & Common Law Builder',
+          subtitle: `50 state constitutions · ${getTotalCountyCount().toLocaleString()} counties · Declaration (1776) & Bill of Rights (I–X)`,
+          onSelect: () => navigateTab('states-atlas'),
+        },
         {
           id: 'quick-appeals',
           type: 'Court Suite',
@@ -651,6 +723,52 @@ export default function App() {
         });
       });
 
+    (workspace.rightsDocuments || [])
+      .filter((d) => d.title.toLowerCase().includes(q) || d.counterparty.toLowerCase().includes(q))
+      .slice(0, 4)
+      .forEach((d) => {
+        results.push({
+          id: d.id,
+          type: 'Syntax Vault',
+          title: d.title,
+          subtitle: `${d.stage} · ${d.jurisdiction}`,
+          onSelect: () => navigateTab('rights-builder'),
+        });
+      });
+
+    LEGAL_GLOSSARY.filter((g) => g.term.toLowerCase().includes(q) || g.plainLanguage.toLowerCase().includes(q))
+      .slice(0, 3)
+      .forEach((g) => {
+        results.push({
+          id: g.id,
+          type: 'Glossary',
+          title: g.term,
+          subtitle: `${g.grammaticalRole} · ${g.contractRiskLevel} Risk`,
+          onSelect: () => navigateTab('rights-builder'),
+        });
+      });
+
+    ALL_STATE_CONSTITUTIONS.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.code.toLowerCase() === q ||
+        s.capital.toLowerCase().includes(q) ||
+        s.billOfRightsCitation.toLowerCase().includes(q)
+    )
+      .slice(0, 4)
+      .forEach((s) => {
+        results.push({
+          id: `state-${s.code}`,
+          type: 'State Charter',
+          title: `${formatStateLabel(s.name)} (${s.code}) — ${s.constitutionTitle}`,
+          subtitle: `${s.billOfRightsCitation} · Common Law`,
+          onSelect: () => {
+            setActiveAtlasStateCode(s.code);
+            navigateTab('states-atlas');
+          },
+        });
+      });
+
     return results;
   }, [searchQuery, workspace]);
 
@@ -658,6 +776,8 @@ export default function App() {
   const currentBreadcrumb = useMemo(() => {
     const map: Record<SidebarNavId, string> = {
       home: 'Home · Overview',
+      'rights-builder': 'Defend Your Rights · Syntax Builder',
+      'states-atlas': '50 States · Bill of Rights & Common Law',
       'practice-matters': 'Matters',
       'practice-contacts': 'Contacts',
       forms: 'Documents & GR 14 Builder',
@@ -694,6 +814,8 @@ export default function App() {
     !hasPurchased &&
     !isAdmin &&
     activeTab !== 'home' &&
+    activeTab !== 'rights-builder' &&
+    activeTab !== 'states-atlas' &&
     activeTab !== 'work' &&
     activeTab !== 'grow' &&
     activeTab !== 'practice' &&
@@ -976,6 +1098,34 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'rights-builder' && (
+              <RightsSyntaxBuilderView
+                documents={workspace.rightsDocuments || []}
+                onUpdateDocuments={(nextDocs) =>
+                  updateWorkspace({ ...workspace, rightsDocuments: nextDocs })
+                }
+                activeJurisdiction={activeJurisdiction}
+                onSendToForms={handleLoadPacket}
+                onOpenInProStudio={handleOpenInProStudio}
+                onLogReviewDeadline={handleLogRightsDeadline}
+                onOpenAppeals={() => navigateTab('appeals')}
+                onOpenGeminiChat={() => navigateTab('gemini-chat')}
+                onOpenStatesAtlas={() => navigateTab('states-atlas')}
+                activeDocIdOverride={activeRightsDocId}
+                onNotify={showToast}
+              />
+            )}
+
+            {activeTab === 'states-atlas' && (
+              <FiftyStatesConstitutionView
+                initialStateCode={activeAtlasStateCode}
+                onOpenInSyntaxBuilder={handleOpenDraftInSyntaxBuilder}
+                onOpenInProStudio={handleOpenInProStudio}
+                onSendToForms={handleLoadPacket}
+                onNotify={showToast}
+              />
+            )}
+
             {activeTab === 'work' && (
               <WorkWorkspaceView
                 activeSubView={workSubView}
@@ -1129,7 +1279,7 @@ export default function App() {
         {/* Compact Status Footer */}
         <footer className="bg-[#111113] border-t border-[var(--border)] px-4 sm:px-6 py-2 flex flex-wrap justify-between items-center gap-3 shrink-0 z-20">
           <div className="label text-[var(--ink-muted)]">
-            WA PRO SE BUILDER &copy; 2026 · WORK · GROW · MANAGE · WASHINGTON COURT SUITE
+            AMERICAN PRO SE BUILDER &copy; 2026 · 50-STATE RIGHTS · WORK · GROW · MANAGE
           </div>
           <div className="flex items-center gap-3">
             {isAdmin ? (

@@ -1,3 +1,5 @@
+import { ContractDocument, INITIAL_CONTRACTS } from '../data/legalData';
+
 export type PracticeSection =
   | 'matters'
   | 'contacts'
@@ -185,6 +187,7 @@ export interface UnifiedWorkspaceState {
   conversations: WorkConversation[];
   editorDocs: WorkEditorDoc[];
   docketEntries: DocketEntry[];
+  rightsDocuments: ContractDocument[];
 }
 
 export const LEGAL_LIBRARY_ITEMS: LibraryClauseItem[] = [
@@ -392,14 +395,33 @@ const DEFAULT_WORKSPACE_STATE: UnifiedWorkspaceState = {
       status: 'Filed',
     },
   ],
+  rightsDocuments: INITIAL_CONTRACTS,
 };
+
+function loadLegacyRepublicaDocs(): ContractDocument[] | null {
+  try {
+    const raw =
+      localStorage.getItem('republica_local_contracts_v1') ||
+      localStorage.getItem('preamble_local_contracts_v1') ||
+      localStorage.getItem('lexsyntax_local_contracts_v1');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 export function loadUnifiedWorkspace(): UnifiedWorkspaceState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_WORKSPACE_STATE;
+    if (!raw) {
+      const legacy = loadLegacyRepublicaDocs();
+      return legacy ? { ...DEFAULT_WORKSPACE_STATE, rightsDocuments: legacy } : DEFAULT_WORKSPACE_STATE;
+    }
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return DEFAULT_WORKSPACE_STATE;
+    const legacy = loadLegacyRepublicaDocs();
     return {
       matters: Array.isArray(parsed.matters) ? parsed.matters : DEFAULT_WORKSPACE_STATE.matters,
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : DEFAULT_WORKSPACE_STATE.tasks,
@@ -413,6 +435,10 @@ export function loadUnifiedWorkspace(): UnifiedWorkspaceState {
       conversations: Array.isArray(parsed.conversations) ? parsed.conversations : DEFAULT_WORKSPACE_STATE.conversations,
       editorDocs: Array.isArray(parsed.editorDocs) ? parsed.editorDocs : DEFAULT_WORKSPACE_STATE.editorDocs,
       docketEntries: Array.isArray(parsed.docketEntries) ? parsed.docketEntries : DEFAULT_WORKSPACE_STATE.docketEntries,
+      rightsDocuments:
+        Array.isArray(parsed.rightsDocuments) && parsed.rightsDocuments.length > 0
+          ? parsed.rightsDocuments
+          : legacy || DEFAULT_WORKSPACE_STATE.rightsDocuments,
     };
   } catch {
     return DEFAULT_WORKSPACE_STATE;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Sparkles, Shield, Maximize2, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Shield, Maximize2, CheckCircle2, Download } from 'lucide-react';
+import { downloadImageAsFormat, ImageDownloadFormat } from '../utils/imageDownload';
 
 interface HeroBannerProps {
   className?: string;
@@ -16,16 +17,34 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState<ImageDownloadFormat | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleBannerDownload = async (format: ImageDownloadFormat) => {
+    setDownloadingFormat(format);
+    setDownloadError(null);
+    try {
+      await downloadImageAsFormat(
+        '/american-pro-se-banner.jpg',
+        'american-pro-se-builder-banner',
+        format
+      );
+    } catch (err) {
+      console.error('Failed to download banner:', err);
+      setDownloadError(`Could not export as .${format.toUpperCase()}`);
+    } finally {
+      setDownloadingFormat(null);
+    }
+  };
 
   if (variant === 'header') {
     return (
       <div className={`relative w-full overflow-hidden rounded-lg border border-[var(--gold-400)]/30 bg-[#0d1210] shadow-xl ${className}`}>
         <picture>
-          <source srcSet="/hero-banner.webp" type="image/webp" />
           <img
-            src="/hero-banner.png"
-            alt="WA Pro Se Builder - Washington Court Pleading & Self-Help Suite"
-            className={`w-full h-auto max-h-[140px] sm:max-h-[180px] object-cover object-center transition-opacity duration-700 ${
+            src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+            alt="American Pro Se Builder - 50-State Court Pleading & Self-Help Suite"
+            className={`w-full h-auto max-h-[160px] sm:max-h-[200px] object-contain object-center transition-opacity duration-700 ${
               isLoaded ? 'opacity-95' : 'opacity-0'
             }`}
             referrerPolicy="no-referrer"
@@ -42,11 +61,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
     return (
       <div className={`relative w-full overflow-hidden rounded-md border border-[var(--border)] bg-[#0d1210] group ${className}`}>
         <picture>
-          <source srcSet="/hero-banner.webp" type="image/webp" />
           <img
-            src="/hero-banner.png"
-            alt="WA Pro Se Builder Banner"
-            className={`w-full h-auto max-h-[120px] object-cover object-center transition-all duration-500 group-hover:scale-[1.01] ${
+            src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+            alt="American Pro Se Builder Banner"
+            className={`w-full h-auto max-h-[140px] object-contain object-center transition-all duration-500 group-hover:scale-[1.01] ${
               isLoaded ? 'opacity-90 group-hover:opacity-100' : 'opacity-0'
             }`}
             referrerPolicy="no-referrer"
@@ -68,26 +86,24 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           boxShadow: '0 12px 40px -10px rgba(0, 0, 0, 0.8), 0 0 30px -5px rgba(216, 180, 114, 0.15)',
         }}
       >
-        {/* Aspect-ratio container for crisp responsive rendering (1646x500 banner aspect) */}
-        <div className="relative w-full aspect-[3.29/1] max-h-[380px] min-h-[160px] bg-[#0d1210] flex items-center justify-center overflow-hidden">
+        {/* Aspect-ratio container matching 16:9 banner so crest & full headline never crop */}
+        <div className="relative w-full aspect-[16/9] max-h-[420px] min-h-[180px] bg-[#0a0f0d] flex items-center justify-center overflow-hidden">
           {/* Skeleton placeholder while loading */}
           {!isLoaded && (
             <div className="absolute inset-0 bg-gradient-to-r from-[#0e1713] via-[#14231d] to-[#0e1713] animate-pulse flex items-center justify-center">
               <span className="text-xs font-mono-code text-[var(--gold-400)] tracking-widest uppercase opacity-60">
-                Loading Washington Pleading Suite Banner...
+                Loading American Pro Se Builder Banner...
               </span>
             </div>
           )}
 
-          {/* Picture element with WebP first and PNG fallback */}
-          <picture className="w-full h-full">
-            <source srcSet="/hero-banner.webp" type="image/webp" />
+          <picture className="w-full h-full flex items-center justify-center">
             <img
-              src="/hero-banner.png"
-              alt="WA Pro Se Builder - Washington State Court Pleadings & Mandatory Forms"
-              className={`w-full h-full object-cover object-center transition-all duration-700 select-none ${
+              src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+              alt="American Pro Se Builder - 50-State Rights & Court Document Suite"
+              className={`w-full h-full object-contain object-center transition-all duration-700 select-none ${
                 isLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02]'
-              } group-hover:scale-[1.015]`}
+              } group-hover:scale-[1.01]`}
               referrerPolicy="no-referrer"
               loading="eager"
               onLoad={() => setIsLoaded(true)}
@@ -122,11 +138,11 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             <div className="flex items-center gap-2 text-[var(--parchment)]">
               <span className="w-2 h-2 rounded-full bg-[var(--forest-300)] shadow-[0_0_8px_var(--forest-300)]" />
               <span className="font-semibold tracking-wide text-[var(--gold-200)]">
-                WA PRO SE BUILDER
+                AMERICAN PRO SE BUILDER
               </span>
               <span className="text-[var(--ink-muted)] hidden sm:inline">•</span>
               <span className="text-[var(--ink-muted)] hidden sm:inline">
-                Washington State Courts Automated Pleading Engine
+                50-State Rights &amp; Court Document Suite
               </span>
             </div>
 
@@ -156,7 +172,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-[var(--gold-400)]" />
                 <span className="font-cinzel text-sm font-bold text-[var(--gold-200)] tracking-wide">
-                  WA PRO SE BUILDER • OFFICIAL BANNER
+                  AMERICAN PRO SE BUILDER • OFFICIAL BANNER
                 </span>
               </div>
               <button
@@ -168,24 +184,42 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             </div>
             <div className="p-2 sm:p-4 bg-black flex items-center justify-center">
               <picture>
-                <source srcSet="/hero-banner.webp" type="image/webp" />
                 <img
-                  src="/hero-banner.png"
-                  alt="WA Pro Se Builder Banner High Resolution"
+                  src="/src/assets/images/american_pro_se_banner_1798209714379.jpg"
+                  alt="American Pro Se Builder Banner High Resolution"
                   className="w-full h-auto rounded-lg shadow-xl"
                   referrerPolicy="no-referrer"
                 />
               </picture>
             </div>
-            <div className="px-4 py-2.5 bg-[#111113] border-t border-[var(--border)] flex items-center justify-between text-xs font-mono-code text-[var(--ink-muted)]">
-              <span>Resolution: 1646 × 500 px • Format: WebP / PNG</span>
-              <a
-                href="/hero-banner.png"
-                download="wa-pro-se-hero-banner.png"
-                className="text-[var(--gold-400)] hover:underline flex items-center gap-1"
-              >
-                Save Original Image &rarr;
-              </a>
+            <div className="px-4 py-2.5 bg-[#111113] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3 text-xs font-mono-code text-[var(--ink-muted)]">
+              <span className="whitespace-nowrap">
+                {downloadError ? (
+                  <span className="text-red-400">{downloadError}</span>
+                ) : (
+                  'Format: High-Resolution 16:9 Banner'
+                )}
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="flex items-center gap-1 text-[var(--ink-muted)] mr-1 whitespace-nowrap">
+                  <Download className="w-3.5 h-3.5 text-[var(--gold-400)]" />
+                  <span>Download Banner:</span>
+                </span>
+                {(['jpg', 'jpeg', 'png'] as ImageDownloadFormat[]).map((fmt) => {
+                  const isBusy = downloadingFormat === fmt;
+                  return (
+                    <button
+                      key={fmt}
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleBannerDownload(fmt)}
+                      className="px-2.5 py-1 rounded bg-[#161618] hover:bg-[var(--gold-400)]/20 border border-[var(--gold-400)]/40 text-[var(--gold-300)] hover:text-[var(--gold-200)] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 uppercase"
+                    >
+                      {isBusy ? 'Saving...' : fmt}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

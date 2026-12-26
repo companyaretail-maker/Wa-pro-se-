@@ -1,0 +1,8 @@
+{
+  "name": "Republica",
+  "description": "Privacy-first local contract parser, syntax validator, lifecycle risk assessor, and plain-language legal terminology analyzer with zero server-side storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

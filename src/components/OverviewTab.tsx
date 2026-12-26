@@ -182,7 +182,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           onImportCases(parsed);
           setImportError(null);
         } else {
-          setImportError('File does not match WA Pro Se Navigator case export format.');
+          setImportError('File does not match American Pro Se Builder case export format.');
         }
       } catch {
         setImportError('Could not read JSON backup file.');

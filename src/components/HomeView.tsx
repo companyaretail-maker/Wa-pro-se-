@@ -26,11 +26,14 @@ import { generateDraftPleading, fetchPaidPacket } from '../pdfGenerator';
 import { AdminAuthModal } from './AdminAuthModal';
 import { HomeAuthPaymentHub } from './HomeAuthPaymentHub';
 import { ConstructionReviewsSection } from './ConstructionReviewsSection';
+import { downloadImageAsFormat, ImageDownloadFormat } from '../utils/imageDownload';
 
 interface HomeViewProps {
   onNavigate: (
     tab:
       | 'home'
+      | 'rights-builder'
+      | 'states-atlas'
       | 'work'
       | 'grow'
       | 'practice'
@@ -68,9 +71,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [quickDownloadingId, setQuickDownloadingId] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
+  const [downloadingAssetKey, setDownloadingAssetKey] = useState<string | null>(null);
+
   const notify = (msg: string) => {
     setStatusNotice(msg);
     setTimeout(() => setStatusNotice(null), 3500);
+  };
+
+  const handleDownloadAsset = async (
+    srcUrl: string,
+    baseFilename: string,
+    format: ImageDownloadFormat,
+    label: string
+  ) => {
+    const key = `${baseFilename}-${format}`;
+    setDownloadingAssetKey(key);
+    try {
+      await downloadImageAsFormat(srcUrl, baseFilename, format);
+      notify(`Downloaded ${label} as .${format.toUpperCase()}`);
+    } catch (err) {
+      console.error('Failed to download image:', err);
+      notify(`Could not export ${label} as .${format.toUpperCase()}`);
+    } finally {
+      setDownloadingAssetKey(null);
+    }
   };
 
   const handleQuickDownloadPacket = async (packetId: 'civil-packet' | 'family-packet' | 'custody-5050-packet') => {
@@ -140,78 +164,67 @@ export const HomeView: React.FC<HomeViewProps> = ({
           MASTER HERO PREVIEW (Washington Pleading Automation Suite)
           =================================================================== */}
       <header className="wa-hero shadow-2xl">
-        {/* Crest Graphic with Seal of Justice & Cascades */}
-        <div className="wa-crest" aria-hidden="true">
-          <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="g-ring" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#fcf2af" />
-                <stop offset="35%" stopColor="#d8b472" />
-                <stop offset="70%" stopColor="#a8873f" />
-                <stop offset="100%" stopColor="#55431f" />
-              </linearGradient>
-              <linearGradient id="g-field" x1="0" y1="0" x2="0" y2="200" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#143e31" />
-                <stop offset="100%" stopColor="#0a211a" />
-              </linearGradient>
-            </defs>
-
-            {/* Outer beaded / braided band */}
-            <circle cx="100" cy="100" r="92" stroke="url(#g-ring)" strokeWidth="2.5" strokeDasharray="1.5 5" strokeLinecap="round" />
-            <circle cx="100" cy="100" r="86" stroke="url(#g-ring)" strokeWidth="1.2" />
-            <circle cx="100" cy="100" r="81" stroke="#a8873f" strokeWidth="0.6" strokeOpacity="0.6" />
-
-            {/* Forest field */}
-            <circle cx="100" cy="100" r="77" fill="url(#g-field)" />
-            <circle cx="100" cy="100" r="77" stroke="url(#g-ring)" strokeWidth="1.8" />
-
-            {/* Mountain / Mount Rainier silhouette */}
-            <path d="M42 136 L78 94 L92 108 L114 82 L132 104 L146 90 L160 136 Z" fill="#0f2e25" />
-            <path d="M68 136 L96 98 L114 82 L128 100 L146 136 Z" fill="#1c5240" />
-            <path d="M106 82 L114 82 L122 92 L116 94 L112 88 L104 94 Z" fill="#fcf2af" fillOpacity="0.9" />
-            <path d="M88 104 L96 98 L102 106 L96 108 Z" fill="#fcf2af" fillOpacity="0.75" />
-
-            {/* Twin Douglas firs */}
-            <path d="M54 134 L58 122 L55 122 L60 112 L57 112 L62 102 L67 112 L64 112 L69 122 L66 122 L70 134 Z" fill="#2e7d5f" />
-            <path d="M132 134 L136 120 L133 120 L138 110 L135 110 L140 98 L145 110 L142 110 L147 120 L144 120 L148 134 Z" fill="#2e7d5f" />
-
-            {/* Water lines (Puget Sound) */}
-            <path d="M48 143 C70 141, 85 145, 100 143 C115 141, 130 145, 152 143" stroke="#46a87d" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M54 148 C72 146, 88 150, 100 148 C112 146, 128 150, 146 148" stroke="#2e7d5f" strokeWidth="1" strokeLinecap="round" />
-
-            {/* Central Scales of Justice */}
-            <g stroke="url(#g-ring)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
-              <line x1="100" y1="44" x2="100" y2="92" />
-              <path d="M92 44 L100 38 L108 44 Z" fill="url(#g-ring)" />
-              <line x1="72" y1="54" x2="128" y2="54" />
-              <circle cx="100" cy="54" r="2.5" fill="#fcf2af" />
-              {/* Left pan */}
-              <line x1="72" y1="54" x2="63" y2="72" />
-              <line x1="72" y1="54" x2="81" y2="72" />
-              <path d="M59 72 Q72 78 85 72 Z" fill="#a8873f" fillOpacity="0.35" />
-              {/* Right pan */}
-              <line x1="128" y1="54" x2="119" y2="72" />
-              <line x1="128" y1="54" x2="137" y2="72" />
-              <path d="M115 72 Q128 78 141 72 Z" fill="#a8873f" fillOpacity="0.35" />
-            </g>
-
-            {/* Archival Stars: 1889 admission year representation */}
-            <g fill="#fcf2af">
-              <polygon points="100,24 102,29 107,29 103,32 105,37 100,34 95,37 97,32 93,29 98,29" transform="scale(0.7) translate(43, 6)" />
-              <circle cx="68" cy="38" r="1.4" />
-              <circle cx="132" cy="38" r="1.4" />
-              <circle cx="48" cy="58" r="1.4" />
-              <circle cx="152" cy="58" r="1.4" />
-            </g>
-
-            {/* Base plinth */}
-            <path d="M84 92 L116 92 L112 97 L88 97 Z" fill="url(#g-ring)" />
-          </svg>
+        {/* Combined App Logo Crest */}
+        <div className="flex flex-col items-center gap-2.5 mb-3">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-2xl overflow-hidden border border-[var(--gold-400)]/50 bg-[#0D0D0E] shadow-2xl">
+            <img
+              src="/src/assets/images/american_pro_se_square_icon_1798209891192.jpg"
+              alt="American Pro Se Builder Square App Icon"
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] font-mono-code">
+            {(
+              [
+                {
+                  label: 'Square Icon',
+                  src: '/app-icon.jpg',
+                  baseName: 'american-pro-se-builder-square-icon',
+                },
+                {
+                  label: 'Logo',
+                  src: '/app-logo.jpg',
+                  baseName: 'american-pro-se-builder-logo',
+                },
+                {
+                  label: 'Banner',
+                  src: '/american-pro-se-banner.jpg',
+                  baseName: 'american-pro-se-builder-banner',
+                },
+              ] as const
+            ).map((asset) => (
+              <div
+                key={asset.baseName}
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#111113] border border-[var(--border)]"
+              >
+                <Download className="w-3 h-3 text-[var(--gold-400)] shrink-0" />
+                <span className="text-[var(--ink-muted)] mr-1 whitespace-nowrap">
+                  {asset.label}:
+                </span>
+                {(['jpg', 'jpeg', 'png'] as ImageDownloadFormat[]).map((fmt) => {
+                  const key = `${asset.baseName}-${fmt}`;
+                  const isBusy = downloadingAssetKey === key;
+                  return (
+                    <button
+                      key={fmt}
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleDownloadAsset(asset.src, asset.baseName, fmt, asset.label)}
+                      className="px-1.5 py-0.5 rounded bg-[#161618] hover:bg-[var(--gold-400)]/20 border border-[var(--gold-400)]/30 text-[var(--gold-300)] hover:text-[var(--gold-200)] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 uppercase"
+                    >
+                      {isBusy ? '...' : fmt}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Hero Title & Tag */}
-        <h1 className="wa-hero-title">WA Pro Se Builder</h1>
-        <p className="wa-hero-tag">Washington Pleading Automation Suite</p>
+        <h1 className="wa-hero-title">American Pro Se Builder</h1>
+        <p className="wa-hero-tag">50-State Constitutional Rights, Courts &amp; Pleading Suite</p>
 
         {/* Live Status Pills */}
         <div className="wa-pills">
@@ -271,6 +284,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
               >
                 <FileText className="w-3.5 h-3.5 fill-current" />
                 <span>Court Pleading Builder</span>
+              </button>
+              <button
+                id="hero-rights-builder-btn"
+                onClick={() => onNavigate('rights-builder')}
+                className="wa-btn ghost border-[var(--gold-400)]/60 hover:border-[var(--gold-300)]"
+                title="Launch Defend Your Rights & Parse-Syntax [0–9] Builder"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--gold-400)]" />
+                <span>Rights &amp; Syntax Builder</span>
               </button>
               <button
                 id="hero-full-suite-btn"
@@ -608,10 +630,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => onNavigate('work')}
+                onClick={() => onNavigate('rights-builder')}
                 className="px-3.5 py-2 rounded-[4px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#0D0D0E] text-xs font-mono-code font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Scale className="w-3.5 h-3.5" />
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Rights &amp; Syntax</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('states-atlas')}
+                className="px-3.5 py-2 rounded-[4px] bg-[#161618] hover:bg-white/[0.06] border border-[var(--accent)]/50 text-xs font-mono-code font-semibold text-[var(--accent)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Landmark className="w-3.5 h-3.5" />
+                <span>50 States &amp; Rights</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('work')}
+                className="px-3.5 py-2 rounded-[4px] bg-[#161618] hover:bg-white/[0.06] border border-[var(--border)] text-xs font-mono-code font-semibold text-[var(--ink)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Scale className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span>Open Work AI</span>
               </button>
               <button

@@ -141,7 +141,7 @@ export async function exportToDocxBlob(opts: WordExportOptions): Promise<Blob> {
   });
 
   const doc = new Document({
-    creator: 'WA Pro Se Builder Document Studio',
+    creator: 'American Pro Se Builder Document Studio',
     title: opts.title || 'Legal Document',
     sections: [
       {

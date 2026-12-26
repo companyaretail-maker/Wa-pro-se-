@@ -39,6 +39,8 @@ export type SidebarNavId =
   | 'practice-matters'
   | 'practice-contacts'
   | 'forms'
+  | 'rights-builder'
+  | 'states-atlas'
   | 'work-home'
   | 'work-editor'
   | 'work-docket'
@@ -62,6 +64,8 @@ export type SidebarNavId =
 export type QuickCreateAction =
   | PracticeSection
   | 'new-pleading'
+  | 'new-rights-audit'
+  | 'new-rights-first'
   | 'new-work'
   | 'new-lead'
   | 'new-docket';
@@ -139,6 +143,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     icon: React.ReactNode;
     count?: number;
   }> = [
+    { id: 'rights-builder', label: 'Rights & Syntax', icon: <ShieldCheck className="w-4 h-4 shrink-0" /> },
+    { id: 'states-atlas', label: '50 States & Rights', icon: <Landmark className="w-4 h-4 shrink-0" />, count: 50 },
     { id: 'practice-matters', label: 'Matters', icon: <Briefcase className="w-4 h-4 shrink-0" />, count: openMattersCount },
     { id: 'practice-contacts', label: 'Contacts', icon: <Users className="w-4 h-4 shrink-0" /> },
     { id: 'forms', label: 'Documents', icon: <FolderOpen className="w-4 h-4 shrink-0" /> },
@@ -199,20 +205,20 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           type="button"
           onClick={() => handleNavClick('home')}
           className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left"
-          title="WA Pro Se Builder Home"
+          title="American Pro Se Builder Home"
         >
-          <div className="w-8 h-8 rounded-[4px] overflow-hidden shrink-0 border border-[var(--accent)]/30 bg-black/50 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-[6px] overflow-hidden shrink-0 border border-[var(--accent)]/40 bg-[#0D0D0E] flex items-center justify-center">
             <img
-              src="/hero-banner.png"
-              alt="WA Pro Se Logo"
-              className="w-full h-full object-contain"
+              src="/src/assets/images/american_pro_se_square_icon_1798209891192.jpg"
+              alt="American Pro Se Builder App Icon"
+              className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
           </div>
           {!collapsed && (
             <div className="min-w-0">
               <div className="font-oswald text-base font-bold uppercase tracking-wide text-[var(--ink)] leading-tight truncate">
-                WA Pro Se Builder
+                American Pro Se Builder
               </div>
               <div className="text-[10px] font-mono-code text-[var(--ink-muted)] truncate">
                 Work · Grow · Manage
@@ -313,6 +319,22 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               <span>New Court Deadline</span>
             </button>
             <div className="border-t border-[var(--border)] my-1" />
+            <button
+              type="button"
+              onClick={() => handleCreateAction('new-rights-audit')}
+              className="w-full text-left px-3 py-2 text-xs text-[var(--accent)] font-semibold hover:bg-[var(--accent-soft)] flex items-center gap-2 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Audit Contract / Rights</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCreateAction('new-rights-first')}
+              className="w-full text-left px-3 py-2 text-xs text-[var(--ink)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] flex items-center gap-2 cursor-pointer"
+            >
+              <Landmark className="w-3.5 h-3.5" />
+              <span>50-State Rights Notice</span>
+            </button>
             <button
               type="button"
               onClick={() => handleCreateAction('new-pleading')}
